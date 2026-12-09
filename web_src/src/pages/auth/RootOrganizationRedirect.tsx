@@ -42,8 +42,12 @@ function LoadingView() {
   return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading...</div>;
 }
 
-function resolveResumePath(screen: SavedScreen): string | null {
-  return pickResumePath(screen.routeId, ...savedScreenCandidates(screen));
+function resolveClassicResumePath(screen: SavedScreen): string | null {
+  const candidates = savedScreenCandidates(screen).filter((path) => {
+    const pathname = path?.split(/[?#]/, 1)[0];
+    return pathname?.split("/")[2]?.toLowerCase() !== "workspaces";
+  });
+  return pickResumePath(screen.routeId, ...candidates);
 }
 
 function savedScreenCandidates(screen: SavedScreen): Array<string | null | undefined> {
@@ -142,7 +146,7 @@ function pickRootRedirectPath(
     return pickWorkspaceHomePath(args);
   }
 
-  return resolveResumePath(args) ?? `/${args.routeId}`;
+  return resolveClassicResumePath(args) ?? `/${args.routeId}`;
 }
 
 function selectedOrganization(

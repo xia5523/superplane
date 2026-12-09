@@ -121,6 +121,16 @@ describe("RootOrganizationRedirect", () => {
     });
   });
 
+  it("skips a saved Factory setup page when Factories is disabled", async () => {
+    lastLocationState.data = "/acme/workspaces/pay/setup?step=agent";
+
+    renderRedirect();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("location").textContent).toBe("/acme");
+    });
+  });
+
   it("sends an account with no organization to onboarding", async () => {
     organizationsState.data = [];
 

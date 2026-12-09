@@ -23,6 +23,7 @@ import (
 	"github.com/markbates/goth/providers/google"
 	log "github.com/sirupsen/logrus"
 	"github.com/superplanehq/superplane/pkg/authorization"
+	"github.com/superplanehq/superplane/pkg/config"
 	"github.com/superplanehq/superplane/pkg/crypto"
 	"github.com/superplanehq/superplane/pkg/database"
 	"github.com/superplanehq/superplane/pkg/grpc/actions/messages"
@@ -150,7 +151,10 @@ func (a *Handler) RegisterRoutes(router *mux.Router) {
 	// we provide handlers that auto-autenticate to
 	// avoid having to authenticate with GitHub every time.
 	//
-	if a.isDev {
+	// Reserve the link path before the generic provider routes, even when links are disabled.
+	router.HandleFunc("/auth/local-workspace", a.localWorkspaceSession).Methods(http.MethodGet, http.MethodPost)
+
+	if a.isDev && !config.LANWorkspaceRequested() {
 		log.Info("Registering development authentication routes")
 		router.HandleFunc("/auth/{provider}/callback", a.handleAuthCallback).Methods("GET")
 		router.HandleFunc("/auth/{provider}", a.handleDevelopmentAuth).Methods("GET")

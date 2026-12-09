@@ -3,9 +3,12 @@ package organizations
 import (
 	"context"
 	"errors"
+	"slices"
 
 	log "github.com/sirupsen/logrus"
+	"github.com/superplanehq/superplane/pkg/config"
 	"github.com/superplanehq/superplane/pkg/database"
+	"github.com/superplanehq/superplane/pkg/features"
 	"github.com/superplanehq/superplane/pkg/grpc/errors"
 	"github.com/superplanehq/superplane/pkg/models"
 	pb "github.com/superplanehq/superplane/pkg/protos/organizations"
@@ -25,6 +28,13 @@ func DescribeOrganization(ctx context.Context, orgID string) (*pb.DescribeOrgani
 		return nil, grpcerrors.Internal(err, "failed to describe organization")
 	}
 
+	enabledFeatures := []string(organization.EnabledExperimentalFeatures)
+	if config.LocalWorkspaceEnabled() {
+		enabledFeatures = slices.DeleteFunc(slices.Clone(enabledFeatures), func(feature string) bool {
+			return feature == features.FeatureFactories
+		})
+	}
+
 	response := &pb.DescribeOrganizationResponse{
 		Organization: &pb.Organization{
 			Metadata: &pb.Organization_Metadata{
@@ -36,7 +46,7 @@ func DescribeOrganization(ctx context.Context, orgID string) (*pb.DescribeOrgani
 				UpdatedAt:   timestamppb.New(*organization.UpdatedAt),
 			},
 			Spec: &pb.Organization_Spec{
-				EnabledExperimentalFeatures: []string(organization.EnabledExperimentalFeatures),
+				EnabledExperimentalFeatures: enabledFeatures,
 			},
 		},
 	}
