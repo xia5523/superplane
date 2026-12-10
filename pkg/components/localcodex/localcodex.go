@@ -34,13 +34,17 @@ type action struct {
 }
 
 type promptConfiguration struct {
-	Prompt string
+	Prompt      string
+	ReadOnly    bool
+	SourceFiles string
 }
 
 type request struct {
 	Operation   string `json:"operation"`
 	ExecutionID string `json:"executionId"`
 	Prompt      string `json:"prompt,omitempty"`
+	ReadOnly    bool   `json:"readOnly,omitempty"`
+	SourceFiles string `json:"sourceFiles,omitempty"`
 }
 
 type response struct {
@@ -72,6 +76,16 @@ func (c *action) ExampleOutput() map[string]any {
 func (c *action) Configuration() []configuration.Field {
 	return []configuration.Field{
 		{Name: "prompt", Label: "Prompt", Type: configuration.FieldTypeText, Required: true},
+		{Name: "readOnly", Label: "Read-only", Type: configuration.FieldTypeBool, Description: "Analyze selected source files without shell tools."},
+		{
+			Name:        "sourceFiles",
+			Label:       "Source files",
+			Type:        configuration.FieldTypeText,
+			Description: "Enter one repository-relative path per line. SuperPlane reads these files from the current Git commit.",
+			VisibilityConditions: []configuration.VisibilityCondition{
+				{Field: "readOnly", Values: []string{"true"}},
+			},
+		},
 	}
 }
 
@@ -85,7 +99,10 @@ func (c *action) Execute(ctx core.ExecutionContext) error {
 	}
 
 	executionID := ctx.ID.String()
-	if _, err := bridgeCall(request{Operation: "start", ExecutionID: executionID, Prompt: input.Prompt}); err != nil {
+	if _, err := bridgeCall(request{
+		Operation: "start", ExecutionID: executionID, Prompt: input.Prompt,
+		ReadOnly: input.ReadOnly, SourceFiles: input.SourceFiles,
+	}); err != nil {
 		return err
 	}
 	return schedulePoll(ctx.Requests, executionID)
